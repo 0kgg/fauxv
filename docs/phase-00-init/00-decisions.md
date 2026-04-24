@@ -17,18 +17,18 @@ Format per entry: **Decision → Why → Alternatives considered.**
   - (b) Use `kotlinc -script` directly to avoid Gradle. Rejected — would diverge from plan §T5 which specifies Gradle-with-Kotlin-DSL, and makes mordant dependency resolution awkward.
   - (c) Skip Kotlin entirely. Rejected — plan explicitly lists 5 languages; the spec only relaxes *verification*, not *shipping files*.
 
-## ADR-005: Pin Go toolchain to 1.24 via `toolchain` directive
+## ADR-005: Raise `go` directive to 1.24 to satisfy pterm
 
-- **Decision.** Keep the `go` directive at `1.22` (plan §3 baseline), and add `toolchain go1.24.0` to `go/go.mod`. When a host Go older than 1.24 tries to build, the Go toolchain manager auto-downloads 1.24.0 and uses it transparently.
-- **Why.** `pterm` v0.12.83's own `go.mod` declares `go 1.24`, which is stricter than the WSL Ubuntu 24.04 apt-packaged Go 1.22.2. Without the directive, `go build` fails with a module-version mismatch. The `toolchain` directive is a first-class feature shipped with Go 1.21 — it's the official solution, not a hack. Keeping the `go` line at `1.22` means users on 1.22+ can still read/tool the module source; only the actual build step needs the newer toolchain.
+- **Decision.** Set `go 1.24.0` in `go/go.mod`. On hosts with Go ≥ 1.21 but < 1.24 (e.g. Ubuntu 24.04's apt-packaged Go 1.22.2), the Go toolchain manager auto-downloads a matching toolchain and builds transparently.
+- **Why.** `pterm` v0.12.83's own `go.mod` declares `go 1.24`, so any downstream must offer 1.24 to link pterm. WSL Ubuntu 24.04 ships Go 1.22.2 by default and `go build` refuses with a module-version mismatch. Since Go 1.21 the `GOTOOLCHAIN` default is `auto`, which downloads a newer toolchain whenever the `go` directive in go.mod exceeds the local version — that makes the naked `go 1.24.0` line sufficient, no separate `toolchain` directive needed. This is also the normalized form `go mod tidy` converges on, so it survives routine maintenance.
 - **Alternatives considered.**
-  - (a) Bump `go` to `1.24`. Rejected — more restrictive than it needs to be. The module is readable and tooling-compatible with any Go 1.22+; only the build step requires 1.24 because of pterm. `toolchain` expresses this distinction; a raw `go 1.24` would not.
+  - (a) Keep `go 1.22` + add `toolchain go1.24.0` directive. Initial call; functionally equivalent for build behaviour, but `go mod tidy` collapses the pair back to `go 1.24.0` on machines where the local toolchain is already ≥ 1.24 — so keeping the split form fights the tooling. Dropped in favour of the normalized form.
   - (b) Downgrade pterm to a version that doesn't require 1.24. Rejected — loses features and pins us to a stale release.
-  - (c) Ask users to install Go 1.24 via their distro / snap / gvm. Rejected — exactly the sort of friction the `toolchain` directive exists to remove.
+  - (c) Ask users to install Go 1.24 via their distro / snap / gvm. Rejected — that's exactly the sort of friction Go's toolchain auto-download exists to remove.
 
 ## ADR-004: Rust and Go verified on WSL2 (Ubuntu), not native Windows
 
-> **Status:** Rust ✅ verified on WSL2 (2026-04-24). Go pending WSL retry after ADR-005's `toolchain` directive landed.
+> **Status: Resolved 2026-04-24.** Rust ✅ and Go ✅ both verified on WSL2 Ubuntu. Go needed a `go` directive bump to 1.24 ([ADR-005](#adr-005-raise-go-directive-to-124-to-satisfy-pterm)).
 
 - **Decision.** Runtime verification (`cargo run` for Rust, `go run .` for Go) is performed on WSL2 Ubuntu, not on the native Windows host. The source tree, `Cargo.toml`, `Cargo.lock`, `go.mod`, `go.sum`, and the READMEs remain platform-neutral so the same code builds on Windows (once Smart App Control is resolved) and on Linux / WSL without any edits.
 - **Why.** Windows Smart App Control is `On` on the host and cannot be selectively whitelisted — every newly-compiled unsigned exe trips `os error 4551` (see [ADR-003](#adr-003-rust-runtime-verification-deferred-root-cause-smartappcontrol)). Disabling SAC is irreversible without a full Windows reset, which is a bigger security trade-off than this hobby repo warrants. WSL2 runs under a separate Linux kernel and is exempt from SAC, so `cargo run` and `go run .` work there without fighting the policy. The demo output (braille spinner, ANSI colours) is terminal-only and renders identically under Windows Terminal when WSL is attached, so the visual DoD is unchanged.

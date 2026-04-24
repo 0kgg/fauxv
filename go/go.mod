@@ -1,8 +1,6 @@
 module github.com/jj/fauxv/go
 
-go 1.22
-
-toolchain go1.24.0
+go 1.24.0
 
 require github.com/pterm/pterm v0.12.83
 

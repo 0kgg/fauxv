@@ -48,7 +48,7 @@ Per user instruction: Python → TypeScript → Rust → Go, each with a live sm
 ### WSL verification results
 
 - **Rust ✅.** User ran `cargo run` under WSL2; spinner held for ~1.2 s then `✓ / + / 10 packages` printed cleanly. Confirms the Windows-side compilation blockers were SAC, not code.
-- **Go 🟡 needs toolchain directive.** First attempt on WSL Ubuntu 24.04 failed — apt-packaged Go is 1.22.2 but pterm v0.12.83's own `go.mod` declares `go 1.24`, so the build refused with a module-version mismatch. Fix: add `toolchain go1.24.0` to `go/go.mod` (decision in [ADR-005](00-decisions.md#adr-005-pin-go-toolchain-to-124-via-toolchain-directive)). Next `go build` / `go run` on WSL will auto-download 1.24 via Go's toolchain manager and succeed.
+- **Go ✅ after toolchain bump.** First attempt on WSL Ubuntu 24.04 failed — apt Go 1.22.2 versus pterm v0.12.83's `go 1.24` requirement. First fix landed as `go 1.22` + `toolchain go1.24.0` directive pair. The subsequent user `go mod tidy` / `go build` on a 1.24+ machine normalized the pair to just `go 1.24.0`, which is semantically identical on 1.22 hosts (GOTOOLCHAIN=auto still auto-downloads the newer toolchain). ADR-005 updated to reflect the shipped `go 1.24.0` form. Demo output verified correct on WSL.
 
 ### Python — Windows gotchas
 
