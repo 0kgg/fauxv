@@ -28,7 +28,13 @@ Per user instruction: Python → TypeScript → Rust → Go, each with a live sm
 
 - First `go run .` completed cleanly on this host; the emitted output matched spec (braille spinner, `✓ Resolved ...`, `+ name==version` list). Output captured in session log as evidence of correctness.
 - Subsequent runs intermittently fail with `fork/exec ... An Application Control policy has blocked this file` because `go run` writes a fresh exe under `%TEMP%\go-build*\` each time and Smart App Control blocks new unsigned exes. `go build -o fauxv.exe . && ./fauxv.exe` hits the same wall. This is a Windows policy issue, not a Go issue — the code is correct.
-- No change needed to the Go source; user can re-verify on a machine where SAC is off or after whitelisting the project directory.
+
+### WSL2 pivot for Rust/Go verification
+
+- After installing Visual Studio Build Tools, `cargo build` reached the build-script stage and was blocked by SAC on the emitted `build-script-build.exe` (confirmed `SmartAppControlState = On` via `Get-MpComputerStatus`). Disabling SAC is one-way on Windows 11, so we pivoted to verifying on WSL2 Ubuntu instead — see [ADR-004](00-decisions.md#adr-004-rust-and-go-verified-on-wsl2-ubuntu-not-native-windows).
+- Implementation files stay on the Windows side of the repo; WSL only needs to run `cargo run` / `go run .` against the same tree mounted via `/mnt/c/Hobby/fauxv/...` or a `git clone` into `$HOME`.
+- Trimmed `go.mod`'s `go` directive back to `1.22` (plan §3 baseline) because `go mod tidy` on the Windows host with Go 1.26 had bumped it to `1.24.0`. WSL Ubuntu 22.04/24.04 defaults ship with older Go; keeping `1.22` avoids forcing a toolchain upgrade there.
+- Rust's `Cargo.lock` keeps its Windows-specific crate entries (`windows_x86_64_msvc` etc.). They're `cfg(target_os = "windows")`-gated, so cargo on Linux just skips fetching/building them — no need to regenerate the lockfile.
 
 ### Python — Windows gotchas
 

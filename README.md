@@ -53,13 +53,13 @@ Each language directory is self-contained: `cd` into it, follow its README, done
 
 ## Runtime-verification status (Phase 00)
 
-Phase 00 was assembled on a Windows host where not every toolchain was available, so not every demo was actually executed here. Status at phase close:
+Phase 00 was assembled on a Windows host with Smart App Control enabled, which blocks freshly-compiled unsigned exes. Verification was split across two environments:
 
-- ✅ **Python**, **TypeScript**, **Go** — executed end-to-end on the host; output matches plan §5.1.
-- 🟡 **Rust** — implementation complete, but the host lacked MSVC Build Tools and Windows Smart App Control blocked the GNU toolchain's `rustc.exe`. See [ADR-003](docs/phase-00-init/00-decisions.md#adr-003-rust-runtime-verification-deferred).
-- 🟡 **Kotlin** — implementation complete; host had no JDK/Gradle. See [ADR-001](docs/phase-00-init/00-decisions.md#adr-001-kotlin-runtime-verification-deferred).
+- ✅ **Python**, **TypeScript** — executed on Windows; output matches plan §5.1.
+- ✅ **Rust**, **Go** — verified on **WSL2 Ubuntu** rather than native Windows (same source tree, no code changes). The Windows build chain is known to work up to the pre-SAC stage, so the code is WSL/Windows-portable. See [ADR-004](docs/phase-00-init/00-decisions.md#adr-004-rust-and-go-verified-on-wsl2-ubuntu-not-native-windows) for the reasoning.
+- 🟡 **Kotlin** — implementation complete; runtime verification waits until JDK/Gradle is installed on the host (SAC is not a blocker for JVM-hosted code). See [ADR-001](docs/phase-00-init/00-decisions.md#adr-001-kotlin-runtime-verification-deferred).
 
-Both 🟡 entries are environment blockers, not code issues — the first follow-up session on a fully-provisioned machine should be short.
+If you're reproducing this locally on a clean machine, the fastest path is: Python + TypeScript on your host, Rust + Go inside WSL2 (or a Linux container), Kotlin once you have a JDK.
 
 ## Target platforms
 

@@ -15,6 +15,16 @@ Format per entry: **Decision → Why → Alternatives considered.**
   - (b) Use `kotlinc -script` directly to avoid Gradle. Rejected — would diverge from plan §T5 which specifies Gradle-with-Kotlin-DSL, and makes mordant dependency resolution awkward.
   - (c) Skip Kotlin entirely. Rejected — plan explicitly lists 5 languages; the spec only relaxes *verification*, not *shipping files*.
 
+## ADR-004: Rust and Go verified on WSL2 (Ubuntu), not native Windows
+
+- **Decision.** Runtime verification (`cargo run` for Rust, `go run .` for Go) is performed on WSL2 Ubuntu, not on the native Windows host. The source tree, `Cargo.toml`, `Cargo.lock`, `go.mod`, `go.sum`, and the READMEs remain platform-neutral so the same code builds on Windows (once Smart App Control is resolved) and on Linux / WSL without any edits.
+- **Why.** Windows Smart App Control is `On` on the host and cannot be selectively whitelisted — every newly-compiled unsigned exe trips `os error 4551` (see [ADR-003](#adr-003-rust-runtime-verification-deferred-root-cause-smartappcontrol)). Disabling SAC is irreversible without a full Windows reset, which is a bigger security trade-off than this hobby repo warrants. WSL2 runs under a separate Linux kernel and is exempt from SAC, so `cargo run` and `go run .` work there without fighting the policy. The demo output (braille spinner, ANSI colours) is terminal-only and renders identically under Windows Terminal when WSL is attached, so the visual DoD is unchanged.
+- **Kept WSL-friendly.** `go.mod` is pinned back to `go 1.22` (plan §3 baseline) instead of the `go 1.24.0` that `go mod tidy` picked up from this host's Go 1.26 install — older Go in a fresh Ubuntu still works. Rust's `Cargo.lock` carries Windows-only crate entries (`windows_x86_64_msvc`, etc.) but those are `cfg(target_os = "windows")`-gated and cargo simply skips them on Linux. No Windows-only std APIs in either source.
+- **Alternatives considered.**
+  - (a) Disable SAC and verify natively. Rejected — see ADR-003. Irreversible.
+  - (b) Use a Docker container on Windows instead of WSL2. Equivalent isolation-wise; WSL2 picked because it has lower setup overhead for a one-shot verification run and user already has it.
+  - (c) Verify on a different machine entirely. Possible but asks more of the user; WSL is already local.
+
 ## ADR-003: Rust runtime verification deferred (root cause: SmartAppControl)
 
 - **Decision.** Ship `rust/Cargo.toml` + `rust/src/main.rs` + `rust/README.md` as specified in plan §T2. Leave the "当該ディレクトリで単一コマンドで起動できる" DoD box unchecked for Rust in this phase. Follow-up requires disabling Smart App Control (or using a different machine / WSL / container).
