@@ -45,6 +45,11 @@ Per user instruction: Python → TypeScript → Rust → Go, each with a live sm
 - Trimmed `go.mod`'s `go` directive back to `1.22` (plan §3 baseline) because `go mod tidy` on the Windows host with Go 1.26 had bumped it to `1.24.0`. WSL Ubuntu 22.04/24.04 defaults ship with older Go; keeping `1.22` avoids forcing a toolchain upgrade there.
 - Rust's `Cargo.lock` keeps its Windows-specific crate entries (`windows_x86_64_msvc` etc.). They're `cfg(target_os = "windows")`-gated, so cargo on Linux just skips fetching/building them — no need to regenerate the lockfile.
 
+### WSL verification results
+
+- **Rust ✅.** User ran `cargo run` under WSL2; spinner held for ~1.2 s then `✓ / + / 10 packages` printed cleanly. Confirms the Windows-side compilation blockers were SAC, not code.
+- **Go 🟡 needs toolchain directive.** First attempt on WSL Ubuntu 24.04 failed — apt-packaged Go is 1.22.2 but pterm v0.12.83's own `go.mod` declares `go 1.24`, so the build refused with a module-version mismatch. Fix: add `toolchain go1.24.0` to `go/go.mod` (decision in [ADR-005](00-decisions.md#adr-005-pin-go-toolchain-to-124-via-toolchain-directive)). Next `go build` / `go run` on WSL will auto-download 1.24 via Go's toolchain manager and succeed.
+
 ### Python — Windows gotchas
 
 Hit two failure modes on first run — worth recording for future ports of this demo:

@@ -56,7 +56,8 @@ Each language directory is self-contained: `cd` into it, follow its README, done
 Phase 00 was assembled on a Windows host with Smart App Control enabled, which blocks freshly-compiled unsigned exes. Verification was split across two environments:
 
 - ✅ **Python**, **TypeScript**, **Kotlin** — executed on Windows; output matches plan §5.1.
-- ✅ **Rust**, **Go** — verified on **WSL2 Ubuntu** rather than native Windows (same source tree, no code changes). The Windows build chain is known to work up to the pre-SAC stage, so the code is WSL/Windows-portable. See [ADR-004](docs/phase-00-init/00-decisions.md#adr-004-rust-and-go-verified-on-wsl2-ubuntu-not-native-windows) for the reasoning.
+- ✅ **Rust** — verified on **WSL2 Ubuntu** (same source tree, no code changes). See [ADR-004](docs/phase-00-init/00-decisions.md#adr-004-rust-and-go-verified-on-wsl2-ubuntu-not-native-windows) for why WSL rather than native Windows.
+- 🟡 **Go** — WSL verification pending. pterm v0.12.83 requires Go 1.24; Ubuntu 24.04's apt-packaged Go is 1.22. `go.mod` now carries a `toolchain go1.24.0` directive so Go auto-downloads a matching toolchain on next build ([ADR-005](docs/phase-00-init/00-decisions.md#adr-005-pin-go-toolchain-to-124-via-toolchain-directive)).
 
 If you're reproducing this locally on a clean machine, the fastest path is: Python + TypeScript + Kotlin on your host, Rust + Go inside WSL2 (or a Linux container). Kotlin is SAC-unaffected because JVM code runs inside the signed `java.exe` launcher.
 
