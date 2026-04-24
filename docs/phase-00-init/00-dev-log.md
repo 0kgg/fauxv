@@ -15,6 +15,15 @@ Append-only. Library choices, color/timing tweaks, environment gotchas.
 
 Per user instruction: Python → TypeScript → Rust → Go, each with a live smoke test in the terminal before moving on. Kotlin last, files-only.
 
+### Kotlin — verification pass
+
+- User installed Temurin 21 (at `C:\Program Files\Eclipse Adoptium\jdk-21.0.10.7-hotspot`) and Gradle 9.4.1 via scoop (`C:\Users\okg\scoop\shims\gradle`). Claude Code's PowerShell subprocess did not inherit the updated `JAVA_HOME` / `PATH`, so verification prepended both manually per invocation — not a source-level issue.
+- `gradle wrapper` generated `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.{jar,properties}` pinned to Gradle 9.4.1. The wrapper files are now committed (updates the earlier "wrapper not committed" note in the Kotlin README).
+- First `./gradlew run` failed with "Cannot find a Java installation on your machine matching: {languageVersion=17}". The initial `build.gradle.kts` declared `jvmToolchain(17)` but the host only has JDK 21 and Gradle toolchain auto-provisioning isn't configured. Resolved by bumping the toolchain to `jvmToolchain(21)` — matches what's locally installed and keeps the Gradle config free of foojay / toolchain resolver plugins.
+- Second run built and produced correct output structure, but braille frames and `✓` came out as `?` — classic cp932 issue on JP Windows. JDK 18+ defaults `file.encoding` to UTF-8, but `System.out` still inherits the console's active code page. Fixed by wrapping `System.out` / `System.err` in `PrintStream(..., StandardCharsets.UTF_8)` as the first lines of `main()`. Same pattern as Python's `sys.stdout.reconfigure(...)`.
+- Third run rendered correctly: cyan braille frames, green-bold `✓`, green `+`, dim `==version`, all 10 packages.
+- Gradle 9.4.1 prints a "Deprecated Gradle features" warning during `gradle wrapper`; traced to the Kotlin 2.0.21 JVM plugin, not our script. Recorded in the Kotlin README so it doesn't surprise future runs.
+
 ### Rust — linker yak shave (root cause: SmartAppControl On)
 
 - `winget install Rustlang.Rustup` gave us `cargo 1.95.0` / `rustc 1.95.0` with `stable-x86_64-pc-windows-msvc` as the default toolchain, which expects MSVC's `link.exe`.

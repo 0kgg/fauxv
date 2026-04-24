@@ -1,0 +1,10 @@
+# Shell scripts must stay LF for Unix-side execution.
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows-only scripts stay CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary artefacts (wrapper jar lives in-repo).
+*.jar binary

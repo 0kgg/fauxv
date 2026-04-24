@@ -3,6 +3,8 @@ import com.github.ajalt.mordant.rendering.TextColors.green
 import com.github.ajalt.mordant.rendering.TextStyles.bold
 import com.github.ajalt.mordant.rendering.TextStyles.dim
 import com.github.ajalt.mordant.terminal.Terminal
+import java.io.PrintStream
+import java.nio.charset.StandardCharsets
 
 private val PACKAGES = listOf(
     "numpy" to "1.26.4",
@@ -22,6 +24,9 @@ private val BRAILLE_FRAMES = listOf(
 )
 
 fun main() {
+    System.setOut(PrintStream(System.out, true, StandardCharsets.UTF_8))
+    System.setErr(PrintStream(System.err, true, StandardCharsets.UTF_8))
+
     val terminal = Terminal()
 
     val start = System.currentTimeMillis()

@@ -22,7 +22,7 @@ The authoritative spec is [`docs/phase-00-init/00-plan.md`](docs/phase-00-init/0
 | [TypeScript](typescript/) | [listr2](https://github.com/listr2/listr2) + [chalk](https://github.com/chalk/chalk) | `npm install && npm start` | Runs via [tsx](https://github.com/privatenumber/tsx), no build step. npm is used in place of pnpm. |
 | [Rust](rust/) | [indicatif](https://github.com/console-rs/indicatif) + [console](https://docs.rs/console) | `cargo run` | Braille frames passed explicitly to `ProgressStyle::tick_strings`. |
 | [Go](go/) | [pterm](https://github.com/pterm/pterm) | `go run .` | `WithSequence(...)` overrides pterm's default half-block spinner; `WithShowTimer(false)` suppresses the appended "(0s)" suffix. |
-| [Kotlin](kotlin/) | [mordant](https://github.com/ajalt/mordant) | `gradle wrapper && ./gradlew run` | Manual spinner loop; mordant handles styling. Wrapper is not committed — generate it on first run. |
+| [Kotlin](kotlin/) | [mordant](https://github.com/ajalt/mordant) | `./gradlew run` | Manual spinner loop; mordant handles styling. Wrapper committed (pinned to Gradle 9.4.1); requires JDK 21. |
 
 Each implementation directory has its own README with the full run recipe and library-specific caveats.
 
@@ -55,11 +55,10 @@ Each language directory is self-contained: `cd` into it, follow its README, done
 
 Phase 00 was assembled on a Windows host with Smart App Control enabled, which blocks freshly-compiled unsigned exes. Verification was split across two environments:
 
-- ✅ **Python**, **TypeScript** — executed on Windows; output matches plan §5.1.
+- ✅ **Python**, **TypeScript**, **Kotlin** — executed on Windows; output matches plan §5.1.
 - ✅ **Rust**, **Go** — verified on **WSL2 Ubuntu** rather than native Windows (same source tree, no code changes). The Windows build chain is known to work up to the pre-SAC stage, so the code is WSL/Windows-portable. See [ADR-004](docs/phase-00-init/00-decisions.md#adr-004-rust-and-go-verified-on-wsl2-ubuntu-not-native-windows) for the reasoning.
-- 🟡 **Kotlin** — implementation complete; runtime verification waits until JDK/Gradle is installed on the host (SAC is not a blocker for JVM-hosted code). See [ADR-001](docs/phase-00-init/00-decisions.md#adr-001-kotlin-runtime-verification-deferred).
 
-If you're reproducing this locally on a clean machine, the fastest path is: Python + TypeScript on your host, Rust + Go inside WSL2 (or a Linux container), Kotlin once you have a JDK.
+If you're reproducing this locally on a clean machine, the fastest path is: Python + TypeScript + Kotlin on your host, Rust + Go inside WSL2 (or a Linux container). Kotlin is SAC-unaffected because JVM code runs inside the signed `java.exe` launcher.
 
 ## Target platforms
 

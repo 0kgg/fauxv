@@ -8,6 +8,8 @@ Format per entry: **Decision → Why → Alternatives considered.**
 
 ## ADR-001: Kotlin runtime verification deferred
 
+> **Status: Resolved 2026-04-24.** User installed Temurin 21 + Gradle 9.4.1 mid-phase; verification completed on Windows. Follow-up adjustments (toolchain bumped to 21, UTF-8 stdout wrapper added, Gradle wrapper committed) recorded in [`00-dev-log.md` "Kotlin — verification pass"](00-dev-log.md).
+
 - **Decision.** Ship Kotlin sources, `build.gradle.kts`, and a README in `kotlin/` as specified in plan §T5. Do **not** run `./gradlew run` in this session. Mark the Kotlin DoD box "当該ディレクトリで単一コマンドで起動できる" as unverified in this phase; record the gap so the first follow-up session can pick it up.
 - **Why.** The Claude Code host has no JDK / Gradle / Kotlin toolchain installed. Installing the full JVM stack via winget (Eclipse Adoptium + Gradle, plus a Gradle wrapper bootstrap that downloads the Kotlin compiler on first run) would consume a lot of time and bandwidth for a demo that the user is not yet ready to verify on this machine.
 - **Alternatives considered.**
