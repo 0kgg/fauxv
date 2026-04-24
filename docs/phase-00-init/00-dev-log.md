@@ -15,6 +15,19 @@ Append-only. Library choices, color/timing tweaks, environment gotchas.
 
 Per user instruction: Python → TypeScript → Rust → Go, each with a live smoke test in the terminal before moving on. Kotlin last, files-only.
 
+### Rust — linker yak shave (unresolved in this session)
+
+- `winget install Rustlang.Rustup` gave us `cargo 1.95.0` / `rustc 1.95.0` with `stable-x86_64-pc-windows-msvc` as the default toolchain, which expects MSVC's `link.exe`.
+- Visual Studio Build Tools are **not** installed on this host (no `cl.exe`, no `link.exe` under `Program Files*`), so linking fails. Compounding that: Git Bash exposes `/usr/bin/link` (GNU coreutils) on `PATH`, which rustc picks up ahead of any future MSVC linker and fails with `extra operand`.
+- Tried switching to `stable-x86_64-pc-windows-gnu` (`rustup toolchain install`), but Windows Smart App Control / Application Control Policy blocks `rustc.exe` from the GNU toolchain with `os error 4551` — the `cargo.exe` proxy is fine but child `rustc.exe` processes get denied intermittently.
+- Decided to defer Rust runtime verification (see [ADR-003](00-decisions.md#adr-003-rust-runtime-verification-deferred)) and ship the implementation unchanged. Two cleanup options for a follow-up session: install VS Build Tools + Windows SDK (canonical MSVC path, ~3 GB), or wait for SAC to settle and retry the GNU toolchain.
+
+### Go — works but SAC is flaky
+
+- First `go run .` completed cleanly on this host; the emitted output matched spec (braille spinner, `✓ Resolved ...`, `+ name==version` list). Output captured in session log as evidence of correctness.
+- Subsequent runs intermittently fail with `fork/exec ... An Application Control policy has blocked this file` because `go run` writes a fresh exe under `%TEMP%\go-build*\` each time and Smart App Control blocks new unsigned exes. `go build -o fauxv.exe . && ./fauxv.exe` hits the same wall. This is a Windows policy issue, not a Go issue — the code is correct.
+- No change needed to the Go source; user can re-verify on a machine where SAC is off or after whitelisting the project directory.
+
 ### Python — Windows gotchas
 
 Hit two failure modes on first run — worth recording for future ports of this demo:

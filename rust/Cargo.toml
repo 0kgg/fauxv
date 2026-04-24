@@ -1,0 +1,10 @@
+[package]
+name = "fauxv"
+version = "0.1.0"
+edition = "2021"
+description = "uv-like progress screen demo (Rust / indicatif)"
+license = "MIT"
+
+[dependencies]
+indicatif = "0.17"
+console = "0.15"

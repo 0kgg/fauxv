@@ -15,6 +15,15 @@ Format per entry: **Decision → Why → Alternatives considered.**
   - (b) Use `kotlinc -script` directly to avoid Gradle. Rejected — would diverge from plan §T5 which specifies Gradle-with-Kotlin-DSL, and makes mordant dependency resolution awkward.
   - (c) Skip Kotlin entirely. Rejected — plan explicitly lists 5 languages; the spec only relaxes *verification*, not *shipping files*.
 
+## ADR-003: Rust runtime verification deferred
+
+- **Decision.** Ship `rust/Cargo.toml` + `rust/src/main.rs` + `rust/README.md` as specified in plan §T2. Leave the "当該ディレクトリで単一コマンドで起動できる" DoD box unchecked for Rust in this phase. Follow-up session must either install Visual Studio Build Tools + Windows SDK (and unblock Smart App Control for the GNU toolchain) and then re-run `cargo run`.
+- **Why.** Two stacked environment problems on the target host: (a) no MSVC `link.exe` because Visual Studio Build Tools aren't installed, so the default `stable-x86_64-pc-windows-msvc` target can't link; (b) the `stable-x86_64-pc-windows-gnu` toolchain installs fine, but Windows Smart App Control blocks `rustc.exe` with `os error 4551`. Neither is a code-level issue with the demo.
+- **Alternatives considered.**
+  - (a) Install VS Build Tools now via winget. Rejected in this session — multi-GB download and SAC would likely still block child compiler exes. Appropriate for a dedicated setup session.
+  - (b) Retry GNU toolchain later after SAC stops blocking (SAC rulings can be cached per-user, and scans can unblock after repeated launches). Recommended as the first follow-up action because it's cheap.
+  - (c) Rewrite the demo with zero external crates and use raw ANSI escapes. Rejected — diverges from plan §T2 which specifies indicatif, and doesn't actually solve the MSVC / SAC problem (the bare binary still needs the same linker and is still subject to SAC).
+
 ## ADR-002: npm instead of pnpm for TypeScript
 
 - **Decision.** Use `npm` for the `typescript/` package. `package.json` omits the `packageManager` field.
