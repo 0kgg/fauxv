@@ -15,12 +15,14 @@ Append-only. Library choices, color/timing tweaks, environment gotchas.
 
 Per user instruction: Python → TypeScript → Rust → Go, each with a live smoke test in the terminal before moving on. Kotlin last, files-only.
 
-### Rust — linker yak shave (unresolved in this session)
+### Rust — linker yak shave (root cause: SmartAppControl On)
 
 - `winget install Rustlang.Rustup` gave us `cargo 1.95.0` / `rustc 1.95.0` with `stable-x86_64-pc-windows-msvc` as the default toolchain, which expects MSVC's `link.exe`.
-- Visual Studio Build Tools are **not** installed on this host (no `cl.exe`, no `link.exe` under `Program Files*`), so linking fails. Compounding that: Git Bash exposes `/usr/bin/link` (GNU coreutils) on `PATH`, which rustc picks up ahead of any future MSVC linker and fails with `extra operand`.
-- Tried switching to `stable-x86_64-pc-windows-gnu` (`rustup toolchain install`), but Windows Smart App Control / Application Control Policy blocks `rustc.exe` from the GNU toolchain with `os error 4551` — the `cargo.exe` proxy is fine but child `rustc.exe` processes get denied intermittently.
-- Decided to defer Rust runtime verification (see [ADR-003](00-decisions.md#adr-003-rust-runtime-verification-deferred)) and ship the implementation unchanged. Two cleanup options for a follow-up session: install VS Build Tools + Windows SDK (canonical MSVC path, ~3 GB), or wait for SAC to settle and retry the GNU toolchain.
+- Visual Studio Build Tools were initially absent (no `cl.exe`, no `link.exe` under `Program Files*`), so linking failed. Compounding that: Git Bash exposes `/usr/bin/link` (GNU coreutils) on `PATH`, which rustc picked up ahead of any MSVC linker and failed with `extra operand`.
+- Fell back to `stable-x86_64-pc-windows-gnu` toolchain via `rustup toolchain install` — installed fine, but Windows Smart App Control blocked `rustc.exe` from it (`os error 4551`).
+- **Follow-up attempt:** user installed Visual Studio Build Tools 2022 (now at `C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools`) and re-launched Claude Code from Developer PowerShell. `cl.exe` and `link.exe` now resolve correctly after sourcing `vcvars64.bat` and putting cargo's bin dir ahead of `/usr/bin` on `PATH`. Compilation proceeds — `windows_x86_64_msvc`, `libc`, `portable-atomic` all start building.
+- **Remaining blocker:** cargo compiles each crate's `build.rs` into `target/debug/build/<crate>/build-script-build.exe` and then invokes it; Smart App Control blocks these newly-emitted, unsigned exes with `os error 4551`. Confirmed via `Get-MpComputerStatus` that `SmartAppControlState` is `On`. Direct invocation of the same exe also fails, so this is not a cargo bug — it's the Windows policy.
+- Smart App Control in Windows 11 is **one-way**: it can only be turned off through Settings → Windows Security → App & Browser Control, and once off it cannot be re-enabled without a full Windows reset. So this is a non-trivial decision for the user; documented in [ADR-003](00-decisions.md#adr-003-rust-runtime-verification-deferred) rather than toggled unilaterally.
 
 ### Go — works but SAC is flaky
 
